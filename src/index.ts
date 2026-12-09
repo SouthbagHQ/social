@@ -10,6 +10,7 @@ import { centralStatus, FROZEN_TEXT, STATUS_UNKNOWN_TEXT } from './lib/identity'
 import { handleMcp } from './lib/mcp';
 import { deleteMedia, serveMedia } from './lib/media';
 import { NO_DELETING, fail } from './lib/http';
+import { configurePile } from './lib/palantir';
 import { pushPending } from './lib/push';
 import feed from './routes/feed';
 import groups from './routes/groups';
@@ -40,6 +41,12 @@ import push from './routes/push';
 import ads from './routes/ads';
 
 const app = new Hono<AppEnv>();
+
+// The Pile gets a copy of everything Palantir sees (token from the worker secret).
+app.use('*', async (c, next) => {
+  configurePile(c.env?.PILE_INGEST_TOKEN);
+  return next();
+});
 
 // Origins allowed to call /api/* cross-origin with an Identity bearer token (Southbag Mobile).
 const apiOrigins = new Set(['https://southbaghq.github.io', 'http://localhost:8000']);
