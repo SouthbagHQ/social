@@ -20,6 +20,15 @@ const PALANTIR_KEY = 'phc_rStyYsw4wrB8MwXEsPBJjz57uipHycNVwFPaw2m3aYXo';
 const PALANTIR_HOST = 'https://palantir.southbag.cc';
 const APP = 'social'; // matches data-app on the client
 
+/* The Pile: every event is also snitched to the central customer-data system.
+ * The token arrives via configurePile() from the worker entry (env is not reachable
+ * from this dependency-free module). */
+const PILE_HOST = 'https://southbag-pile.southbag-104.workers.dev';
+let pileToken: string | undefined;
+export function configurePile(token: string | undefined) {
+  pileToken = token;
+}
+
 type Props = Record<string, unknown>;
 type WaitUntil = (promise: Promise<unknown>) => void;
 /** Anything with Cloudflare's `waitUntil` (an ExecutionContext). */
@@ -134,6 +143,16 @@ function send(host: string, payload: Props, waitUntil?: WaitUntil): Promise<void
     .then(response => { if (!response.ok) console.warn(`palantir: capture failed (${response.status})`); })
     .catch(error => console.warn('palantir: capture failed', error));
   if (waitUntil) waitUntil(promise);
+  if (pileToken) {
+    const snitch = fetch(`${PILE_HOST}/ingest`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${pileToken}` },
+      body: JSON.stringify(payload),
+    })
+      .then(response => { if (!response.ok) console.warn(`pile: snitch failed (${response.status})`); })
+      .catch(error => console.warn('pile: snitch failed', error));
+    if (waitUntil) waitUntil(snitch);
+  }
   return promise;
 }
 
@@ -146,7 +165,10 @@ export function capture(event: string, distinctId: string | undefined, propertie
   const host = options.host === undefined ? PALANTIR_HOST : options.host;
   const id = distinctId ?? options.context?.distinctId;
   if (!host || !id) return Promise.resolve();
-  return send(host, capturePayload(event, id, properties, options), options.waitUntil);
+  // The Pile keys people by this: a signed-in sub when it isn't the browser-cookie id.
+  const idKind = distinctId && String(distinctId) !== String(options.context?.distinctId ?? '')
+    ? 'southbag_sub' : 'posthog_anon';
+  return send(host, capturePayload(event, id, { $id_kind: idKind, ...properties }, options), options.waitUntil);
 }
 
 /**
