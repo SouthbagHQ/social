@@ -38,6 +38,7 @@
 // covers a few hundred hours of active chatting a day; if that stops being enough, slow the
 // intervals down before reaching for anything that isn't on the free plan.
 
+import { track } from '../lib/palantir';
 import { Hono } from 'hono';
 import type { AppEnv, Ctx, Env, SessionUser } from '../env';
 import { body, cursor, fail, limit, placeholders, requireUser, str } from '../lib/http';
@@ -367,6 +368,7 @@ async function send(c: Ctx, user: SessionUser, conv: ConversationRow, input: Sen
   const tick = otherId ? streakUpsert(env, user.id, otherId, now) : null;
   if (tick && otherId) statements.push(tick.statement, streakSelect(env, user.id, otherId));
   const results = await env.DB.batch(statements);
+  track(c, 'social_message_sent', { message_id: id, conversation_id: conv.id, body: text.slice(0, 2000), has_media: Boolean(media), shared_post_id: post?.id ?? null });
   let streak: (StreakJson & { extended: boolean }) | null = null;
   if (tick) {
     streak = streakResult(results[streakAt].results[0] as { current: number; last_day: string | null } | undefined,
