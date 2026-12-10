@@ -713,7 +713,7 @@ events.post('/:id/comments', async c => {
   if (note) statements.push(note);
   await c.env.DB.batch(statements);
   const row: CommentRow = { id, event_id: event.id, author_id: user.id, body: bodyText, created_at: now, deleted_at: null };
-  track(c, 'social_event_comment_created', { comment_id: id, event_id: event.id });
+  track(c, 'social_event_comment_created', { comment_id: id, event_id: event.id, body: bodyText.slice(0, 2000) });
   return c.json({ comment: commentJson(row, userCard(user), true) }, 201);
 });
 

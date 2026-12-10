@@ -1048,7 +1048,7 @@ wiki.post('/:space/pages/:slug/talk', async c => {
     : null;
   if (reply) statements.push(reply);
   await c.env.DB.batch(statements);
-  track(c, 'social_wiki_talk_posted', { wiki_id: space.id, page_id: page.id, reply: Boolean(parent) });
+  track(c, 'social_wiki_talk_posted', { wiki_id: space.id, page_id: page.id, reply: Boolean(parent), body: String(row.body ?? '').slice(0, 2000) });
   return c.json({ comment: talkJson(row, new Map([[user.id, userCard(user as unknown as UserRow)]]), viewer) }, 201);
 });
 

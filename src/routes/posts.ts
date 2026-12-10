@@ -37,9 +37,10 @@ const one = async (c: Ctx, id: string) => (await hydrateIds(c.env, c.get('user')
 
 posts.post('/', async c => {
   const user = requireUser(c);
-  const id = await createPost(c.env, user, await body<CreatePostInput>(c));
+  const input = await body<CreatePostInput>(c);
+  const id = await createPost(c.env, user, input);
   const post = await one(c, id);
-  track(c, 'social_post_created', { post_id: id, kind: post.kind, visibility: post.visibility, reply: Boolean(post.reply_to), quote: Boolean(post.repost_of), media_count: post.media.length, poll: Boolean(post.poll), group_id: post.group?.id ?? null, wall: Boolean(post.wall_user) });
+  track(c, 'social_post_created', { post_id: id, body: (input.body ?? '').slice(0, 2000), title: input.title ?? null, kind: post.kind, visibility: post.visibility, reply: Boolean(post.reply_to), quote: Boolean(post.repost_of), media_count: post.media.length, poll: Boolean(post.poll), group_id: post.group?.id ?? null, wall: Boolean(post.wall_user) });
   return c.json({ post }, 201);
 });
 
@@ -92,7 +93,7 @@ posts.patch('/:id', async c => {
     ...extractTags(`${title || ''} ${newBody}`).map(tag =>
       c.env.DB.prepare('INSERT OR IGNORE INTO post_tags (tag, post_id, created_at) VALUES (?, ?, ?)').bind(tag, post.id, post.created_at)),
   ]);
-  track(c, 'social_post_edited', { post_id: post.id, kind: post.kind });
+  track(c, 'social_post_edited', { post_id: post.id, kind: post.kind, body: newBody.slice(0, 2000), title: title ?? null });
   return c.json({ post: await one(c, post.id) });
 });
 
