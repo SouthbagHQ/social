@@ -1098,7 +1098,7 @@ servers.post('/:id/channels/:cid/messages', async c => {
     }
   }
   await c.env.DB.batch(statements);
-  track(c, 'social_channel_message_sent', { server_id: a.server.id, channel_id: ch.id, message_id: id, reply: Boolean(replyTo), has_photo: Boolean(media), mention_count: everyone ? null : mentioned.length, mention_everyone: everyone, length: [...text].length });
+  track(c, 'social_channel_message_sent', { server_id: a.server.id, channel_id: ch.id, message_id: id, body: text.slice(0, 2000), reply: Boolean(replyTo), has_photo: Boolean(media), mention_count: everyone ? null : mentioned.length, mention_everyone: everyone, length: [...text].length });
   const row: MessageRow = {
     id, channel_id: ch.id, author_id: user.id, body: text, reply_to_id: replyTo, media_id: media?.id ?? null,
     mention_everyone: everyone ? 1 : 0, pinned: 0, pinned_at: null, edited_at: null, deleted_at: null, updated_at: null, created_at: now,

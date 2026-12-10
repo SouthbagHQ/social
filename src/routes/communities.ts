@@ -575,7 +575,7 @@ communities.post('/:name/threads', async c => {
     c.env.DB.prepare('UPDATE communities SET thread_count = thread_count + 1 WHERE id = ?').bind(community.id),
   ]);
   const row = await c.env.DB.prepare(`${THREAD_SELECT} WHERE t.id = ?`).bind(id).first<ThreadFullRow>();
-  track(c, 'social_thread_created', { thread_id: id, community_id: community.id, kind });
+  track(c, 'social_thread_created', { thread_id: id, community_id: community.id, kind, title, body: (text ?? '').slice(0, 2000) });
   return c.json({ thread: threadJson(row!, 1, user.id, isMod(role)) }, 201);
 });
 
@@ -733,7 +733,7 @@ communities.post('/:name/threads/:id/comments', async c => {
   }, now);
   if (note) statements.push(note);
   await c.env.DB.batch(statements);
-  track(c, 'social_thread_comment_created', { comment_id: id, thread_id: thread.id, community_id: thread.community_id, reply: Boolean(parent), depth: parent ? parent.depth + 1 : 0 });
+  track(c, 'social_thread_comment_created', { comment_id: id, thread_id: thread.id, body: text.slice(0, 2000), community_id: thread.community_id, reply: Boolean(parent), depth: parent ? parent.depth + 1 : 0 });
   const row = await c.env.DB.prepare(`${COMMENT_SELECT} WHERE tc.id = ?`).bind(id)
     .first<CommentRow & { u_id: string | null; u_handle: string | null; u_name: string | null; u_avatar: string | null; u_picture: string | null; u_verified: number | null }>();
   return c.json({ comment: commentJson(row!, 1, user.id, mod) }, 201);
